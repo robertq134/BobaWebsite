@@ -28,10 +28,19 @@
      auto-executes — it doesn't depend on Cookiebot loading before it in
      document order. Without async this script blocks HTML parsing (and
      therefore first paint) until it fully downloads and runs. -->
-<script id="Cookiebot" src="https://consent.cookiebot.com/uc.js" data-cbid="f15ebac7-5ffb-4696-bb5a-a185347f5915" data-blockingmode="auto" type="text/javascript" async></script>
+<script id="Cookiebot" src="https://consent.cookiebot.com/uc.js" data-cbid="f88819d4-30f6-482c-90a2-3a96bf52133d" data-blockingmode="auto" type="text/javascript" async></script>
 <script type="text/javascript">
-  window.addEventListener('CookiebotOnDialogInit', function () { if (window.Cookiebot) Cookiebot.hide(); });
-  window.addEventListener('load', function () { if (window.Cookiebot && !Cookiebot.hasResponse) Cookiebot.show(); });
+  // Suppress the banner during page load, then reveal it once things settle.
+  // Hung off Cookiebot's own init event rather than window "load": uc.js is
+  // async, so on a slow connection it can finish AFTER load fires - a bare load
+  // handler would then run while window.Cookiebot is still undefined, hide() would
+  // follow on init, and the banner would never reappear.
+  window.addEventListener('CookiebotOnDialogInit', function () {
+    Cookiebot.hide();
+    var reveal = function () { if (!Cookiebot.hasResponse) Cookiebot.show(); };
+    if (document.readyState === 'complete') setTimeout(reveal, 0);
+    else window.addEventListener('load', reveal);
+  });
 </script>
 <!-- Google tag (gtag.js) — gated behind Cookiebot consent (Statistics category) -->
 <script type="text/plain" data-cookieconsent="statistics" async src="https://www.googletagmanager.com/gtag/js?id=G-V4S0LWFPND"></script>
